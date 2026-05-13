@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CBE Pro | Premium Banking</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --bg-main: #2d1345;
+            --bg-card: #3d1a5c;
+            --cbe-gold: #FFC000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-card {
+            background-color: var(--bg-card);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, #501b70 0%, #2f1042 100%);
+            border: 1px solid rgba(255, 192, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-fade { transition: opacity 0.3s ease, transform 0.3s ease; }
+        .hidden-page { display: none !important; opacity: 0; transform: scale(0.98); }
+
+        .bottom-sheet {
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .bottom-sheet.open { transform: translateY(0); }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #FFC000; border-radius: 10px; }
+        
+        .pin-dot {
+            width: 16px; height: 16px; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1); transition: all 0.2s ease;
+        }
+        .pin-dot.filled { background: #FFC000; box-shadow: 0 0 10px rgba(255, 192, 0, 0.6); }
+
+        .chart-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawChart 2s ease forwards;
+        }
+        @keyframes drawChart { to { stroke-dashoffset: 0; } }
+        
+        /* Scanner Animation */
+        @keyframes scan {
+            0%, 100% { top: 0; }
+            50% { top: 100%; }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <!-- === 1. AUTH PAGE === -->
+    <section id="auth-page" class="min-h-screen flex items-center justify-center p-4 page-fade overflow-y-auto relative">
+        <button type="button" onclick="toggleLanguage()" class="lang-toggle-btn absolute top-6 right-6 bg-yellow-400 text-[#2d1345] px-4 py-1.5 rounded-full text-xs font-bold z-50 shadow-md hover:scale-105 transition-transform">አማ</button>
+
+        <div class="app-card p-8 w-full max-w-md relative overflow-hidden border border-purple-700/50 my-auto">
+            <div class="text-center mb-8 relative z-10 flex flex-col items-center cursor-pointer hover:scale-105 transition-transform" onclick="openSection('about-cbe-section')">
+                <div class="w-16 h-16 bg-yellow-500/10 rounded-2xl flex items-center justify-center mb-4 border border-yellow-500/30">
+                    <i data-lucide="building-2" class="w-8 h-8 text-yellow-400"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold tracking-tight" id="auth-title">CBE <span class="text-yellow-400">Pro</span></h1>
+                <p id="auth-subtitle" class="text-slate-400 text-sm mt-2">Welcome to Next-Gen Banking</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-4 relative z-10">
+                <div>
+                    <input type="text" id="login-user" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-4 focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Username / Phone" value="Dawit">
+                </div>
+                <div>
+                    <input type="password" id="login-pin" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-4 focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Login PIN (1234)" value="1234">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" id="login-btn-txt" class="w-full bg-yellow-400 hover:bg-yellow-500 text-[#2d1345] font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2">
+                        Login to Account
+                    </button>
+                </div>
+                <div class="pt-2 text-center">
+                    <button type="button" onclick="toggleAuthMode()" id="auth-toggle-txt" class="text-slate-400 hover:text-yellow-400 text-sm transition-colors">
+                        Don't have an account? Register Here
+                    </button>
+                </div>
+            </form>
+
+            <!-- Registration Form -->
+            <form id="register-form" class="space-y-4 relative z-10 hidden-page">
+                <div>
+                    <input type="text" id="reg-fullname" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Full Name (ሙሉ ስም)">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="number" id="reg-age" required min="18" class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Age (ዕድሜ)">
+                    <select id="reg-sex" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-slate-400">
+                        <option value="" disabled selected>Sex (ፆታ)</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+                <div>
+                    <input type="text" id="reg-city" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="City (ከተማ)">
+                </div>
+                <div>
+                    <input type="text" id="reg-id" required pattern="\d{16}" maxlength="16" class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500 font-mono" placeholder="ID FIN/FAN Number (16 Digits)">
+                </div>
+                <div>
+                    <input type="tel" id="reg-phone" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Phone Number (ስልክ ቁጥር)">
+                </div>
+                <div>
+                    <input type="text" id="reg-username" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500" placeholder="Username (መግቢያ ስም)">
+                </div>
+                <div class="flex gap-3">
+                    <input type="password" id="reg-pin" required maxlength="4" class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500 text-center" placeholder="Login PIN">
+                    <input type="password" id="reg-confirm-pin" required maxlength="4" class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-500 text-center" placeholder="Confirm PIN">
+                </div>
+                <div>
+                    <input type="password" id="reg-transfer-pin" required maxlength="4" class="w-full bg-[#2d1345] border border-yellow-500/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-yellow-400 text-white placeholder-slate-400 text-center" placeholder="Transfer PIN (የመላኪያ ሚስጥር ቁጥር)">
+                </div>
+                <div class="pt-4">
+                    <button type="submit" id="reg-btn-txt" class="w-full bg-yellow-400 hover:bg-yellow-500 text-[#2d1345] font-bold py-4 rounded-xl transition-all flex items-center justify-center gap-2">
+                        Create Account
+                    </button>
+                </div>
+                <div class="pt-2 text-center">
+                    <button type="button" onclick="toggleAuthMode()" id="auth-toggle-login-txt" class="text-slate-400 hover:text-yellow-400 text-sm transition-colors">
+                        Already have an account? Login
+                    </button>
+                </div>
+            </form>
+
+            <div id="loading-spinner" class="hidden mt-6 flex flex-col items-center">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-t-2 border-yellow-400"></div>
+                <p class="text-sm text-yellow-400 mt-3" id="auth-loading-txt">Authenticating...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- === 2. MAIN APP CONTAINER === -->
+    <div id="main-app" class="hidden-page flex-1 flex flex-col lg:flex-row h-screen overflow-hidden">
+        
+        <main class="flex-1 overflow-y-auto pb-24 lg:pb-0 relative">
+            <!-- App Header -->
+            <header class="flex justify-between items-center p-6 sticky top-0 z-20 bg-[var(--bg-main)]">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="openSection('about-cbe-section')">
+                    <div class="p-1.5 bg-yellow-500/20 rounded-md"><i data-lucide="building-2" class="w-5 h-5 text-yellow-400"></i></div>
+                    <span class="text-md font-bold text-white hidden sm:block hover:text-yellow-400 transition-colors">CBE Pro</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="toggleLanguage()" class="lang-toggle-btn bg-yellow-400 text-[#2d1345] px-3 py-1.5 rounded-full text-xs font-bold shadow-md hover:scale-105 transition-transform">አማ</button>
+                    <div class="flex items-center gap-1.5 bg-[#3d1a5c] px-3 py-1.5 rounded-full border border-purple-700/80 shadow-inner cursor-pointer" onclick="openSection('qr-section')">
+                        <i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span id="header-acc-no" class="font-mono text-xs text-slate-200 tracking-wider">1000123456789</span>
+                        <span class="text-[10px] ml-1">✅</span>
+                    </div>
+                    <div id="profile-avatar" class="w-10 h-10 bg-yellow-400 rounded-full flex items-center justify-center text-[#2d1345] font-bold cursor-pointer hover:scale-105 transition-transform shadow-lg" onclick="openSection('profile-section')">
+                        DA
+                    </div>
+                </div>
+            </header>
+
+            <div class="px-6 lg:p-8 max-w-4xl mx-auto">
+                
+                <!-- === PAGE 1: DASHBOARD === -->
+                <div id="page-dashboard" class="page-fade">
+                    
+                    <div class="mb-5">
+                        <p class="text-slate-400 text-sm mb-1" id="dash-greeting">Good Evening,</p>
+                        <h1 class="text-2xl font-bold text-white tracking-wide" id="dash-name">Dawit Alemu</h1>
+                    </div>
+
+                    <!-- Balance Card -->
+                    <div class="balance-card p-6 rounded-3xl h-48 mb-6 flex flex-col justify-between shadow-lg cursor-pointer" onclick="openSection('qr-section')">
+                        <div class="flex justify-between items-start">
+                            <p class="text-yellow-500/90 font-bold text-[11px] tracking-widest uppercase" id="avail-bal">Available Balance</p>
+                            <i data-lucide="wifi" class="w-5 h-5 text-slate-400 rotate-90"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+                                ETB <span id="main-balance">145,250</span><span class="text-lg text-slate-400">.00</span>
+                            </h3>
+                        </div>
+                        <div class="flex justify-between items-end">
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase tracking-wider mb-1" id="acc-no-lbl">Account Number</p>
+                                <p id="card-acc-no" class="font-mono text-sm tracking-widest text-slate-200">1000 *** *** 456</p>
+                            </div>
+                            <span class="text-slate-500 font-bold italic opacity-50 flex items-center gap-1"><i data-lucide="building-2" class="w-4 h-4"></i> CBE</span>
+                        </div>
+                    </div>
+
+                    <!-- Expense Analysis Chart -->
+                    <div class="app-card p-5 mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-sm text-slate-200" id="exp-anal">Expense Analysis</h3>
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-yellow-500"></i>
+                        </div>
+                        <div class="h-32 w-full relative">
+                            <svg viewBox="0 0 400 100" class="w-full h-full" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#FFC000" stop-opacity="0.3"/>
+                                        <stop offset="100%" stop-color="#FFC000" stop-opacity="0"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M0,80 C50,60 100,90 150,50 C200,10 250,60 300,30 C350,0 400,40 400,40 L400,100 L0,100 Z" fill="url(#chartGrad)"/>
+                                <path d="M0,80 C50,60 100,90 150,50 C200,10 250,60 300,30 C350,0 400,40 400,40" fill="none" stroke="#FFC000" stroke-width="3" class="chart-path"/>
+                            </svg>
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-2 px-2">
+                                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="app-card p-5 mb-8">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-sm text-slate-200" id="rec-act">Recent Activity</h3>
+                            <span class="text-xs text-yellow-500 cursor-pointer hover:underline" id="view-all">View All</span>
+                        </div>
+                        <div id="recent-activity-list" class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="p-2.5 bg-[#2d1345] rounded-xl"><i data-lucide="smartphone" class="w-5 h-5 text-slate-400"></i></div>
+                                    <div>
+                                        <p class="font-semibold text-sm text-white">Ethio Telecom</p>
+                                        <p class="text-xs text-slate-400">Airtime Topup</p>
+                                    </div>
+                                </div>
+                                <p class="font-bold text-sm text-red-400">- 100.00</p>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="p-2.5 bg-[#2d1345] rounded-xl"><i data-lucide="arrow-down-left" class="w-5 h-5 text-green-400"></i></div>
+                                    <div>
+                                        <p class="font-semibold text-sm text-white">Abebe Kebede</p>
+                                        <p class="text-xs text-slate-400">Transfer In</p>
+                                    </div>
+                                </div>
+                                <p class="font-bold text-sm text-green-400">+ 5,000.00</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === PAGE 2: TRANSFER === -->
+                <div id="page-transfer" class="hidden-page page-fade">
+                    <h2 class="text-2xl font-bold mb-6 text-white" id="send-money">Send Money</h2>
+                    
+                    <div class="app-card p-6 mb-6">
+                        <form id="transfer-form" class="space-y-5">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-2" id="rec-acc-lbl">Recipient Account</label>
+                                <div class="relative">
+                                    <input type="number" id="transfer-account" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-4 pr-12 focus:outline-none focus:border-yellow-400 text-white text-lg font-mono" placeholder="e.g. 1000123456789">
+                                    <button type="button" onclick="openScanner()" class="absolute right-3 top-1/2 -translate-y-1/2 text-yellow-400 hover:text-yellow-300 p-2 bg-[#3d1a5c] rounded-lg border border-purple-700 transition-colors">
+                                        <i data-lucide="scan-line" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+                                <!-- Recipient Name Display -->
+                                <div id="recipient-name-box" class="mt-3 hidden flex items-center gap-3 bg-green-500/10 border border-green-500/20 px-4 py-3 rounded-xl transition-all">
+                                    <div class="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                                        <i data-lucide="user-check" class="w-4 h-4 text-green-400"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] text-slate-400 uppercase tracking-wider mb-0.5" id="rec-name-lbl">Recipient Name</p>
+                                        <span id="recipient-name-display" class="text-sm font-bold text-green-400"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-2" id="amt-lbl">Amount</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-bold">ETB</span>
+                                    <input type="number" id="transfer-amount" required min="1" class="w-full bg-[#2d1345] border border-purple-700 rounded-xl pl-16 pr-4 py-4 focus:outline-none focus:border-yellow-400 text-white text-xl font-bold" placeholder="0.00">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-yellow-400 hover:bg-yellow-500 text-[#2d1345] font-bold py-4 rounded-xl mt-4 flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-5 h-5"></i> <span id="cont-btn">Continue</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- QR Receive Option -->
+                    <div class="app-card p-6 text-center">
+                        <h3 class="text-slate-300 font-medium mb-2" id="rec-money-q">Receive Money?</h3>
+                        <p class="text-xs text-slate-500 mb-4" id="show-qr-txt">Show your personal QR code to the sender.</p>
+                        <button onclick="openSection('qr-section')" class="w-full bg-[#4d2273] hover:bg-[#5c2a8a] text-white font-medium py-3 rounded-xl flex items-center justify-center gap-2 border border-purple-700 transition-colors">
+                            <i data-lucide="qr-code" class="w-5 h-5 text-yellow-400"></i> <span id="open-qr-btn">Open My QR Code</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- === PAGE 3: SETTINGS === -->
+                <div id="page-settings" class="hidden-page page-fade">
+                    <h2 class="text-2xl font-bold mb-6 text-white" id="settings-lbl">Settings</h2>
+                    <div class="app-card overflow-hidden">
+                        <div onclick="openSection('profile-section')" class="p-5 border-b border-purple-700/50 flex items-center justify-between hover:bg-white/5 cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-[#2d1345] rounded-xl"><i data-lucide="user" class="w-5 h-5 text-yellow-400"></i></div>
+                                <div><p class="font-bold text-white" id="my-prof">My Profile</p></div>
+                            </div>
+                            <i data-lucide="chevron-right" class="text-slate-500 w-5 h-5"></i>
+                        </div>
+                        
+                        <div onclick="openSection('security-section')" class="p-5 border-b border-purple-700/50 flex items-center justify-between hover:bg-white/5 cursor-pointer">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-[#2d1345] rounded-xl"><i data-lucide="shield" class="w-5 h-5 text-purple-400"></i></div>
+                                <div><p class="font-bold text-white" id="sec-center">Security Center</p></div>
+                            </div>
+                            <i data-lucide="chevron-right" class="text-slate-500 w-5 h-5"></i>
+                        </div>
+
+                        <div onclick="location.reload()" class="p-5 flex items-center justify-between hover:bg-white/5 cursor-pointer text-red-400">
+                            <div class="flex items-center gap-4">
+                                <div class="p-3 bg-red-500/10 rounded-xl"><i data-lucide="log-out" class="w-5 h-5"></i></div>
+                                <div><p class="font-bold" id="logout">Logout</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 left-0 w-full bg-[#2d1345] pb-safe pt-2 px-8 flex justify-between items-center z-20 border-t border-purple-800 h-20">
+            <button type="button" onclick="switchPage('dashboard')" id="nav-mobile-dashboard" class="flex flex-col items-center gap-1 p-2 text-yellow-400 transition-colors w-16">
+                <i data-lucide="layout-grid" class="w-6 h-6"></i>
+                <span class="text-[10px] font-medium" id="nav-home">Home</span>
+            </button>
+            
+            <button type="button" onclick="switchPage('transfer')" id="nav-mobile-transfer" class="relative -top-6 flex flex-col items-center group">
+                <div class="w-16 h-16 bg-yellow-400 rounded-full flex items-center justify-center border-4 border-[#2d1345] shadow-lg group-hover:scale-105 transition-transform">
+                    <i data-lucide="arrow-right-left" class="w-7 h-7 text-[#2d1345]"></i>
+                </div>
+                <span class="text-[10px] font-medium text-slate-400 absolute -bottom-5" id="nav-transfer">Transfer</span>
+            </button>
+            
+            <button type="button" onclick="switchPage('settings')" id="nav-mobile-settings" class="flex flex-col items-center gap-1 p-2 text-slate-500 hover:text-yellow-400 transition-colors w-16">
+                <i data-lucide="settings" class="w-6 h-6"></i>
+                <span class="text-[10px] font-medium" id="nav-settings">Settings</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- === DEDICATED SECTIONS (Bottom Sheets) === -->
+
+    <!-- About CBE Section (Pop Up) -->
+    <div id="about-cbe-section" class="fixed inset-0 z-[80] bg-[#1a0826]/80 backdrop-blur-sm hidden-page bottom-sheet flex flex-col justify-center px-4">
+        <div class="bg-[#3d1a5c] w-full max-w-sm mx-auto rounded-3xl border border-yellow-500/30 p-8 relative shadow-2xl">
+            <button onclick="closeSection('about-cbe-section')" class="absolute top-4 right-4 bg-[#2d1345] p-1.5 rounded-full text-slate-400 hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <div class="text-center mb-6">
+                <div class="w-20 h-20 bg-yellow-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-yellow-500/30">
+                    <i data-lucide="building-2" class="w-10 h-10 text-yellow-400"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white leading-tight">Commercial Bank of Ethiopia</h2>
+                <p class="text-yellow-500 text-sm mt-1">The Bank You Can Rely On!</p>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-300">
+                <div class="bg-[#2d1345] p-4 rounded-xl border border-purple-700/50">
+                    <p class="text-xs text-yellow-400 uppercase tracking-wider mb-1 font-bold">Established</p>
+                    <p class="text-white font-medium">1942</p>
+                </div>
+                <div class="bg-[#2d1345] p-4 rounded-xl border border-purple-700/50">
+                    <p class="text-xs text-yellow-400 uppercase tracking-wider mb-1 font-bold">Vision</p>
+                    <p class="text-slate-300 leading-relaxed">To become a world-class commercial bank.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scanner Section -->
+    <div id="scanner-section" class="fixed inset-0 z-[70] bg-[#1a0826] hidden-page bottom-sheet flex flex-col">
+        <div class="p-6 flex justify-between items-center absolute top-0 w-full z-20">
+            <h2 class="text-white font-bold text-lg" id="scan-pay">Scan to Pay</h2>
+            <button onclick="closeSection('scanner-section')" class="bg-white/10 p-2 rounded-full text-white hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="flex-1 relative flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 bg-[#2d1345] flex flex-col items-center justify-center opacity-90">
+                <i data-lucide="camera" class="w-12 h-12 text-slate-600 mb-4 animate-pulse"></i>
+            </div>
+            <div class="w-64 h-64 border-2 border-yellow-400 relative z-10 rounded-xl overflow-hidden shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]">
+                <div class="w-full h-1 bg-yellow-400 absolute top-0 left-0 animate-[scan_2s_ease-in-out_infinite] shadow-[0_0_10px_#FFC000]"></div>
+                <div class="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-yellow-400"></div>
+                <div class="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-yellow-400"></div>
+                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-yellow-400"></div>
+                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-yellow-400"></div>
+            </div>
+        </div>
+        <div class="p-8 bg-[#3d1a5c] rounded-t-3xl text-center z-20 border-t border-purple-700">
+            <button onclick="simulateScan()" class="w-full bg-[#4d2273] py-4 rounded-xl text-yellow-400 font-bold border border-yellow-500/20 hover:bg-[#5c2a8a] transition-colors flex justify-center items-center gap-2">
+                <i data-lucide="qr-code"></i> <span id="sim-scan">Simulate Scan (Demo)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Profile View Section -->
+    <div id="profile-section" class="fixed inset-0 z-50 bg-[#1a0826]/80 backdrop-blur-sm hidden-page bottom-sheet flex flex-col justify-end">
+        <div class="bg-[#3d1a5c] w-full rounded-t-3xl border-t border-purple-600/50 p-6 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeSection('profile-section')" class="absolute top-5 right-5 bg-[#2d1345] p-1.5 rounded-full text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <div class="text-center mb-6">
+                <div id="profile-sheet-avatar" class="w-20 h-20 bg-yellow-400 rounded-full flex items-center justify-center text-[#2d1345] text-2xl font-bold mx-auto mb-3 shadow-lg">DA</div>
+                <h2 id="view-fullname" class="text-xl font-bold text-white">Dawit Alemu</h2>
+                <p id="view-username" class="text-sm text-slate-400">@Dawit</p>
+            </div>
+            
+            <div class="space-y-3 pb-8">
+                <!-- Account Info -->
+                <div class="bg-[#2d1345] p-4 rounded-xl flex items-center gap-4 border border-purple-800">
+                    <div class="p-2.5 bg-yellow-500/10 rounded-lg"><i data-lucide="hash" class="w-5 h-5 text-yellow-400"></i></div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 uppercase tracking-wider" id="prof-acc-no">Account Number</p>
+                        <p id="view-acc" class="font-mono text-white text-sm tracking-widest mt-0.5">1000123456789</p>
+                    </div>
+                </div>
+                <!-- Personal Info Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-[#2d1345] p-4 rounded-xl border border-purple-800">
+                        <p class="text-[10px] text-slate-400 uppercase tracking-wider mb-1" id="prof-phone">Phone</p>
+                        <p id="view-phone" class="font-mono text-white text-xs truncate">+251 911 234 567</p>
+                    </div>
+                    <div class="bg-[#2d1345] p-4 rounded-xl border border-purple-800">
+                        <p class="text-[10px] text-slate-400 uppercase tracking-wider mb-1" id="prof-city">City</p>
+                        <p id="view-city" class="text-white text-sm font-medium truncate">Addis Ababa</p>
+                    </div>
+                </div>
+                
+                <button id="edit-det" onclick="closeSection('profile-section'); switchPage('settings'); setTimeout(()=>openSection('security-section'), 300);" class="w-full mt-4 text-yellow-400 text-sm font-medium py-3 border border-yellow-500/20 rounded-xl hover:bg-yellow-500/10 transition-colors">
+                    Edit Details in Security
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Center -->
+    <div id="security-section" class="fixed inset-0 z-50 bg-[#1a0826]/80 backdrop-blur-sm hidden-page bottom-sheet flex flex-col justify-end">
+        <div class="bg-[#3d1a5c] w-full rounded-t-3xl border-t border-purple-500/20 p-6 relative">
+            <button onclick="closeSection('security-section')" class="absolute top-5 right-5 bg-[#2d1345] p-1.5 rounded-full text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <h2 class="text-xl font-bold text-white mt-2 mb-6 flex items-center gap-2">
+                <i data-lucide="shield" class="text-purple-400 w-6 h-6"></i> <span id="sec-title">Security Center</span>
+            </h2>
+            
+            <div class="space-y-3 pb-8">
+                <button type="button" onclick="openEditProfile()" class="w-full bg-[#4d2273] hover:bg-[#5c2a8a] p-4 rounded-xl flex items-center justify-between transition-colors">
+                    <div class="flex items-center gap-3"><i data-lucide="user-cog" class="text-orange-400 w-5 h-5"></i><span class="font-medium text-white text-sm" id="edit-prof-btn">Edit Profile Data</span></div>
+                    <i data-lucide="chevron-right" class="text-slate-400 w-4 h-4"></i>
+                </button>
+
+                <button type="button" onclick="initPinChange('login')" class="w-full bg-[#4d2273] hover:bg-[#5c2a8a] p-4 rounded-xl flex items-center justify-between transition-colors">
+                    <div class="flex items-center gap-3"><i data-lucide="key" class="text-yellow-400 w-5 h-5"></i><span class="font-medium text-white text-sm" id="change-log-pin">Change Login PIN</span></div>
+                    <i data-lucide="chevron-right" class="text-slate-400 w-4 h-4"></i>
+                </button>
+
+                <button type="button" onclick="initPinChange('transfer')" class="w-full bg-[#4d2273] hover:bg-[#5c2a8a] p-4 rounded-xl flex items-center justify-between transition-colors">
+                    <div class="flex items-center gap-3"><i data-lucide="lock" class="text-blue-400 w-5 h-5"></i><span class="font-medium text-white text-sm" id="setup-trans-pin">Setup/Change Transfer PIN</span></div>
+                    <i data-lucide="chevron-right" class="text-slate-400 w-4 h-4"></i>
+                </button>
+                
+                <button type="button" onclick="toggleBio()" class="w-full bg-[#4d2273] hover:bg-[#5c2a8a] p-4 rounded-xl flex items-center justify-between transition-colors">
+                    <div class="flex items-center gap-3"><i data-lucide="fingerprint" class="text-green-400 w-5 h-5"></i><span class="font-medium text-white text-sm" id="bio-login">Biometric Login</span></div>
+                    <div id="bio-toggle" class="w-10 h-5 bg-green-500 rounded-full relative transition-colors duration-300">
+                        <div id="bio-circle" class="w-4 h-4 bg-white rounded-full absolute left-0.5 top-0.5 translate-x-5 transition-transform duration-300"></div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-section" class="fixed inset-0 z-[60] bg-[#1a0826]/80 backdrop-blur-sm hidden-page bottom-sheet flex flex-col justify-end">
+        <div class="bg-[#3d1a5c] w-full rounded-t-3xl border-t border-orange-500/30 p-6 relative h-[85vh] overflow-y-auto">
+            <button onclick="closeSection('edit-profile-section')" class="absolute top-5 right-5 bg-[#2d1345] p-1.5 rounded-full text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <form id="edit-profile-form" class="space-y-4 pb-8 mt-10">
+                <div>
+                    <input type="text" id="edit-fullname" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-400 text-white">
+                </div>
+                <div>
+                    <input type="tel" id="edit-phone" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-400 text-white">
+                </div>
+                <div>
+                    <input type="text" id="edit-city" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-400 text-white">
+                </div>
+                <div>
+                    <input type="text" id="edit-username" required class="w-full bg-[#2d1345] border border-purple-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-orange-400 text-white">
+                </div>
+                <div class="pt-2">
+                    <button type="submit" id="save-chg-btn" class="w-full bg-orange-400 hover:bg-orange-500 text-[#2d1345] font-bold py-3.5 rounded-xl transition-all">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- QR Code Generator Section -->
+    <div id="qr-section" class="fixed inset-0 z-[60] bg-[#1a0826]/90 backdrop-blur-sm hidden-page bottom-sheet flex flex-col justify-end">
+        <div class="bg-[#3d1a5c] w-full rounded-t-3xl border-t border-yellow-500/30 p-8 relative flex flex-col items-center">
+            <button onclick="closeSection('qr-section')" class="absolute top-5 right-5 bg-[#2d1345] p-1.5 rounded-full text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            
+            <h2 class="text-lg font-bold text-white mb-1" id="qr-rec-title">Receive Money</h2>
+            <p class="text-sm text-slate-400 mb-6 text-center" id="qr-rec-desc">Scan this code to transfer funds directly to my account.</p>
+            
+            <div class="bg-white p-4 rounded-2xl mb-6 shadow-2xl relative">
+                <img id="qr-code-img" src="" alt="Account QR Code" class="w-48 h-48 rounded-lg">
+                <div class="absolute inset-0 border-4 border-yellow-400/50 rounded-2xl pointer-events-none"></div>
+            </div>
+            
+            <div class="bg-[#2d1345] px-5 py-3 rounded-full flex items-center gap-3 border border-purple-700">
+                <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
+                <span id="qr-acc-display" class="font-mono text-white tracking-widest text-sm">1000123456789</span>
+            </div>
+            <div class="pb-6"></div>
+        </div>
+    </div>
+
+    <!-- Generic PIN Pad Modal -->
+    <div id="pin-modal" class="fixed inset-0 bg-[#1a0826]/95 z-[100] hidden flex flex-col items-center justify-center p-5 backdrop-blur-md transition-opacity duration-300 opacity-0">
+        <button onclick="closePinModal()" class="absolute top-6 right-6 text-slate-400 p-2"><i data-lucide="x" class="w-8 h-8"></i></button>
+        
+        <div class="text-center mb-8">
+            <div id="pin-icon-container" class="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i id="pin-icon" data-lucide="lock" class="w-8 h-8 text-yellow-400"></i>
+            </div>
+            <h2 id="pin-title" class="text-2xl font-bold text-white">Enter PIN</h2>
+            <p id="pin-desc" class="text-slate-400 mt-2 text-sm">Please enter your code</p>
+        </div>
+
+        <div class="flex gap-4 mb-10" id="pin-indicators">
+            <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-x-8 gap-y-6 max-w-[280px] w-full">
+            <button type="button" onclick="enterPin('1')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">1</button>
+            <button type="button" onclick="enterPin('2')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">2</button>
+            <button type="button" onclick="enterPin('3')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">3</button>
+            <button type="button" onclick="enterPin('4')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">4</button>
+            <button type="button" onclick="enterPin('5')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">5</button>
+            <button type="button" onclick="enterPin('6')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">6</button>
+            <button type="button" onclick="enterPin('7')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">7</button>
+            <button type="button" onclick="enterPin('8')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">8</button>
+            <button type="button" onclick="enterPin('9')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">9</button>
+            <div></div>
+            <button type="button" onclick="enterPin('0')" class="text-2xl font-light text-white w-16 h-16 rounded-full hover:bg-white/10 flex items-center justify-center">0</button>
+            <button type="button" onclick="deletePin()" class="text-slate-400 w-16 h-16 rounded-full hover:bg-red-500/20 hover:text-red-400 flex items-center justify-center"><i data-lucide="delete"></i></button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full font-bold text-sm flex items-center gap-2 transform -translate-y-24 opacity-0 transition-all duration-300 z-[200] text-[#2d1345] bg-yellow-400 shadow-lg whitespace-nowrap">
+        <i data-lucide="info" class="w-5 h-5"></i>
+        <span id="toast-msg">Message</span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Language Engine
+        let currentLang = 'en';
+        const langDict = {
+            'en': {
+                'auth-title': 'CBE <span class="text-yellow-400">Pro</span>',
+                'auth-subtitle': 'Welcome to Next-Gen Banking',
+                'login-btn-txt': 'Login to Account',
+                'auth-toggle-txt': "Don't have an account? Register Here",
+                'auth-toggle-login-txt': "Already have an account? Login",
+                'reg-btn-txt': 'Create Account',
+                'auth-loading-txt': 'Authenticating...',
+                'dash-greeting': 'Good Evening,',
+                'avail-bal': 'Available Balance',
+                'acc-no-lbl': 'Account Number',
+                'exp-anal': 'Expense Analysis',
+                'rec-act': 'Recent Activity',
+                'view-all': 'View All',
+                'send-money': 'Send Money',
+                'rec-acc-lbl': 'Recipient Account',
+                'amt-lbl': 'Amount',
+                'cont-btn': 'Continue',
+                'rec-money-q': 'Receive Money?',
+                'show-qr-txt': 'Show your personal QR code to the sender.',
+                'open-qr-btn': 'Open My QR Code',
+                'settings-lbl': 'Settings',
+                'my-prof': 'My Profile',
+                'sec-center': 'Security Center',
+                'sec-title': 'Security Center',
+                'logout': 'Logout',
+                'nav-home': 'Home',
+                'nav-transfer': 'Transfer',
+                'nav-settings': 'Settings',
+                'scan-pay': 'Scan to Pay',
+                'sim-scan': 'Simulate Scan (Demo)',
+                'edit-det': 'Edit Details in Security',
+                'prof-acc-no': 'Account Number',
+                'prof-phone': 'Phone',
+                'prof-city': 'City',
+                'edit-prof-btn': 'Edit Profile Data',
+                'change-log-pin': 'Change Login PIN',
+                'setup-trans-pin': 'Setup/Change Transfer PIN',
+                'bio-login': 'Biometric Login',
+                'save-chg-btn': 'Save Changes',
+                'qr-rec-title': 'Receive Money',
+                'qr-rec-desc': 'Scan this code to transfer funds directly to my account.',
+                'rec-name-lbl': 'Recipient Name'
+            },
+            'am': {
+                'auth-title': 'ሲቢኢ <span class="text-yellow-400">ፕሮ</span>',
+                'auth-subtitle': 'ወደ አዲሱ ትውልድ ባንክ እንኳን በደህና መጡ',
+                'login-btn-txt': 'ወደ አካውንት ይግቡ',
+                'auth-toggle-txt': "አካውንት የለዎትም? እዚህ ይመዝገቡ",
+                'auth-toggle-login-txt': "አካውንት አለዎት? ይግቡ",
+                'reg-btn-txt': 'አካውንት ይፍጠሩ',
+                'auth-loading-txt': 'በማረጋገጥ ላይ...',
+                'dash-greeting': 'እንደምን አመሹ,',
+                'avail-bal': 'ያለው ቀሪ ሂሳብ',
+                'acc-no-lbl': 'የሂሳብ ቁጥር',
+                'exp-anal': 'የወጪ ትንተና',
+                'rec-act': 'የቅርብ ጊዜ እንቅስቃሴዎች',
+                'view-all': 'ሁሉንም እይ',
+                'send-money': 'ገንዘብ ላክ',
+                'rec-acc-lbl': 'የተቀባይ ሂሳብ ቁጥር',
+                'amt-lbl': 'መጠን',
+                'cont-btn': 'ቀጥል',
+                'rec-money-q': 'ገንዘብ መቀበል ይፈልጋሉ?',
+                'show-qr-txt': 'የግል የQR ኮድዎን ላኪው ላይ ያሳዩ።',
+                'open-qr-btn': 'የእኔን QR ኮድ ክፈት',
+                'settings-lbl': 'ማስተካከያ',
+                'my-prof': 'የእኔ ማህደር',
+                'sec-center': 'የደህንነት ማዕከል',
+                'sec-title': 'የደህንነት ማዕከል',
+                'logout': 'ውጣ',
+                'nav-home': 'ዋና ገጽ',
+                'nav-transfer': 'ማስተላለፊያ',
+                'nav-settings': 'ማስተካከያ',
+                'scan-pay': 'ለመክፈል ስካን ያድርጉ',
+                'sim-scan': 'ስካን አስመስል (ሙከራ)',
+                'edit-det': 'ዝርዝሮችን በደህንነት ውስጥ ያርትዑ',
+                'prof-acc-no': 'የሂሳብ ቁጥር',
+                'prof-phone': 'ስልክ',
+                'prof-city': 'ከተማ',
+                'edit-prof-btn': 'መረጃ ያርትዑ',
+                'change-log-pin': 'የመግቢያ ሚስጥር ቁጥር ቀይር',
+                'setup-trans-pin': 'የማስተላለፊያ ሚስጥር ቁጥር አስተካክል',
+                'bio-login': 'የጣት አሻራ መግቢያ',
+                'save-chg-btn': 'ለውጦችን አስቀምጥ',
+                'qr-rec-title': 'ገንዘብ መቀበያ',
+                'qr-rec-desc': 'በቀጥታ ወደ እኔ አካውንት ገንዘብ ለማስተላለፍ ይህንን ኮድ ስካን ያድርጉ።',
+                'rec-name-lbl': 'የተቀባይ ስም'
+            }
+        };
+
+        window.toggleLanguage = function() {
+            currentLang = currentLang === 'en' ? 'am' : 'en';
+            
+            // Update Buttons text
+            document.querySelectorAll('.lang-toggle-btn').forEach(btn => {
+                btn.innerText = currentLang === 'en' ? 'አማ' : 'EN';
+            });
+
+            // Update text based on IDs
+            for(let key in langDict[currentLang]) {
+                let el = document.getElementById(key);
+                if(el) {
+                    if (el.tagName === 'INPUT') el.value = langDict[currentLang][key];
+                    else el.innerHTML = langDict[currentLang][key];
+                }
+            }
+
+            // Update Input Placeholders
+            if(currentLang === 'am') {
+                document.getElementById('login-user').placeholder = 'መግቢያ ስም / ስልክ';
+                document.getElementById('login-pin').placeholder = 'የመግቢያ ሚስጥር ቁጥር (1234)';
+                document.getElementById('transfer-account').placeholder = 'ምሳሌ 1000123456789';
+                document.getElementById('auth-subtitle').innerText = isRegisterMode ? 'አካውንትዎን ይፍጠሩ' : 'ወደ አዲሱ ትውልድ ባንክ እንኳን በደህና መጡ';
+            } else {
+                document.getElementById('login-user').placeholder = 'Username / Phone';
+                document.getElementById('login-pin').placeholder = 'Login PIN (1234)';
+                document.getElementById('transfer-account').placeholder = 'e.g. 1000123456789';
+                document.getElementById('auth-subtitle').innerText = isRegisterMode ? 'Create Your Account' : 'Welcome to Next-Gen Banking';
+            }
+            
+            lucide.createIcons();
+        };
+
+        // Mock Database for Name Lookup
+        const mockUsers = {
+            "1000987654321": "Abebe Kebede",
+            "1000112233445": "Sara Mohammed",
+            "1000554433221": "Bekele Girma"
+        };
+        const randomNames = ["Ermias Tadesse", "Betelhem Alemu", "Kaleb Worku", "Lidya Tesfaye", "Yosef Mengistu", "Biruk Muktar"];
+
+        let appState = {
+            balance: 145250.00,
+            loginPin: '1234',
+            transferPin: '1234', // default existing mock setup
+            pendingTransfer: null,
+            pinMode: '',
+            pinBuffer: '',
+            tempPinStore: '',
+            
+            profile: {
+                fullName: 'Dawit Alemu',
+                accountNumber: '1000123456789',
+                phone: '+251911234567',
+                username: 'Dawit',
+                city: 'Addis Ababa',
+                age: '25',
+                sex: 'Male',
+                idNumber: '1234567890123456'
+            }
+        };
+
+        function updateUIWithProfile() {
+            const initials = appState.profile.fullName.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+            
+            document.getElementById('dash-name').innerText = appState.profile.fullName;
+            document.getElementById('card-acc-no').innerText = maskAccount(appState.profile.accountNumber);
+            
+            document.getElementById('profile-avatar').innerText = initials;
+            document.getElementById('profile-sheet-avatar').innerText = initials;
+            document.getElementById('header-acc-no').innerText = appState.profile.accountNumber;
+            
+            document.getElementById('view-fullname').innerText = appState.profile.fullName;
+            document.getElementById('view-username').innerText = '@' + appState.profile.username;
+            document.getElementById('view-acc').innerText = appState.profile.accountNumber;
+            document.getElementById('view-phone').innerText = appState.profile.phone;
+            document.getElementById('view-city').innerText = appState.profile.city;
+            
+            document.getElementById('login-user').value = appState.profile.username;
+            
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${appState.profile.accountNumber}`;
+            document.getElementById('qr-code-img').src = qrUrl;
+            document.getElementById('qr-acc-display').innerText = appState.profile.accountNumber;
+        }
+
+        function maskAccount(acc) {
+            if(acc.length < 8) return acc;
+            return acc.substring(0,4) + ' *** *** ' + acc.substring(acc.length - 3);
+        }
+
+        function formatMoney(amount) {
+            return amount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        let toastTimeout;
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            
+            if(isError) {
+                toast.classList.replace('bg-yellow-400', 'bg-red-400');
+                toast.classList.replace('text-[#2d1345]', 'text-white');
+            } else {
+                toast.classList.replace('bg-red-400', 'bg-yellow-400');
+                toast.classList.replace('text-white', 'text-[#2d1345]');
+            }
+
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('-translate-y-24', 'opacity-0'), 3500);
+        }
+
+        updateUIWithProfile();
+
+        window.openSection = function(id) {
+            const sec = document.getElementById(id);
+            sec.style.display = 'flex';
+            setTimeout(() => {
+                sec.classList.remove('hidden-page');
+                sec.classList.add('open');
+            }, 10);
+        }
+
+        window.closeSection = function(id) {
+            const sec = document.getElementById(id);
+            sec.classList.remove('open');
+            setTimeout(() => {
+                sec.classList.add('hidden-page');
+                sec.style.display = 'none';
+            }, 400);
+        }
+
+        const pages = ['dashboard', 'transfer', 'settings'];
+        window.switchPage = function(targetPage) {
+            pages.forEach(page => {
+                const navEl = document.getElementById(`nav-mobile-${page}`);
+                const pageEl = document.getElementById(`page-${page}`);
+                
+                if(page === targetPage) {
+                    if(navEl && page !== 'transfer') navEl.classList.replace('text-slate-500', 'text-yellow-400');
+                    pageEl.style.display = 'block';
+                    setTimeout(() => pageEl.classList.remove('hidden-page'), 10);
+                } else {
+                    if(navEl && page !== 'transfer') navEl.classList.replace('text-yellow-400', 'text-slate-500');
+                    pageEl.classList.add('hidden-page');
+                    setTimeout(() => pageEl.style.display = 'none', 300);
+                }
+            });
+        };
+
+        let isRegisterMode = false;
+        window.toggleAuthMode = function() {
+            isRegisterMode = !isRegisterMode;
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const subtitle = document.getElementById('auth-subtitle');
+
+            if(isRegisterMode) {
+                loginForm.classList.add('hidden-page');
+                setTimeout(() => {
+                    loginForm.style.display = 'none';
+                    regForm.style.display = 'block';
+                    setTimeout(() => regForm.classList.remove('hidden-page'), 10);
+                    subtitle.innerText = currentLang === 'en' ? "Create Your Account" : "አካውንትዎን ይፍጠሩ";
+                }, 300);
+            } else {
+                regForm.classList.add('hidden-page');
+                setTimeout(() => {
+                    regForm.style.display = 'none';
+                    loginForm.style.display = 'block';
+                    setTimeout(() => loginForm.classList.remove('hidden-page'), 10);
+                    subtitle.innerText = currentLang === 'en' ? "Welcome to Next-Gen Banking" : "ወደ አዲሱ ትውልድ ባንክ እንኳን በደህና መጡ";
+                }, 300);
+            }
+        }
+
+        document.getElementById('transfer-account').addEventListener('input', function(e) {
+            const accBox = document.getElementById('recipient-name-box');
+            const nameDisp = document.getElementById('recipient-name-display');
+            const val = e.target.value;
+
+            if (val.length >= 10) {
+                accBox.classList.remove('hidden');
+                
+                let name = mockUsers[val];
+                if (!name) {
+                    const hash = val.split('').reduce((a,b)=>a+b.charCodeAt(0), 0);
+                    name = randomNames[hash % randomNames.length];
+                }
+                nameDisp.innerText = name;
+            } else {
+                accBox.classList.add('hidden');
+            }
+        });
+
+        window.openScanner = function() {
+            openSection('scanner-section');
+        }
+        
+        window.simulateScan = function() {
+            const dummyAcc = "1000987654321";
+            document.getElementById('transfer-account').value = dummyAcc;
+            document.getElementById('transfer-account').dispatchEvent(new Event('input'));
+            
+            closeSection('scanner-section');
+            showToast(currentLang === 'en' ? "QR Scanned Successfully!" : "በተሳካ ሁኔታ ስካን ተደርጓል!");
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPin = document.getElementById('login-pin').value;
+            const enteredUser = document.getElementById('login-user').value;
+            
+            if(enteredPin !== appState.loginPin || enteredUser.toLowerCase() !== appState.profile.username.toLowerCase()) {
+                showToast(currentLang === 'en' ? "Incorrect Username or PIN!" : "ስም ወይንም ሚስጥር ቁጥር ተሳስቷል!", true);
+                return;
+            }
+
+            document.querySelector('#login-form button').style.display = 'none';
+            document.getElementById('loading-spinner').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('auth-page').classList.add('hidden-page');
+                setTimeout(() => {
+                    document.getElementById('auth-page').style.display = 'none';
+                    const mainApp = document.getElementById('main-app');
+                    mainApp.style.display = 'flex';
+                    setTimeout(() => {
+                        mainApp.classList.remove('hidden-page');
+                        showToast(currentLang === 'en' ? `Welcome back, ${appState.profile.fullName.split(' ')[0]}!` : `እንኳን ደህና መጡ, ${appState.profile.fullName.split(' ')[0]}!`);
+                    }, 50);
+                }, 400);
+            }, 1000);
+        });
+
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pin1 = document.getElementById('reg-pin').value;
+            const pin2 = document.getElementById('reg-confirm-pin').value;
+            const transferPin = document.getElementById('reg-transfer-pin').value;
+            const idNum = document.getElementById('reg-id').value;
+
+            if(pin1 !== pin2) return showToast("Login PINs do not match!", true);
+            if(pin1.length !== 4) return showToast("Login PIN must be 4 digits", true);
+            if(transferPin.length !== 4) return showToast("Transfer PIN must be 4 digits", true);
+            if(!/^\d{16}$/.test(idNum)) return showToast("ID FIN/FAN must be exactly 16 digits!", true);
+
+            const random9Digits = Math.floor(100000000 + Math.random() * 900000000);
+            const generatedAccountNumber = "1000" + random9Digits.toString();
+
+            appState.profile = {
+                fullName: document.getElementById('reg-fullname').value,
+                accountNumber: generatedAccountNumber,
+                phone: document.getElementById('reg-phone').value,
+                username: document.getElementById('reg-username').value,
+                age: document.getElementById('reg-age').value,
+                sex: document.getElementById('reg-sex').value,
+                city: document.getElementById('reg-city').value,
+                idNumber: idNum
+            };
+            appState.loginPin = pin1;
+            appState.transferPin = transferPin;
+            
+            updateUIWithProfile();
+            showToast("Account Created! Your Account No is: " + generatedAccountNumber);
+            toggleAuthMode();
+            document.getElementById('register-form').reset();
+        });
+
+        window.openEditProfile = function() {
+            document.getElementById('edit-fullname').value = appState.profile.fullName;
+            document.getElementById('edit-phone').value = appState.profile.phone;
+            document.getElementById('edit-city').value = appState.profile.city;
+            document.getElementById('edit-username').value = appState.profile.username;
+            openSection('edit-profile-section');
+        }
+
+        document.getElementById('edit-profile-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            appState.profile.fullName = document.getElementById('edit-fullname').value;
+            appState.profile.phone = document.getElementById('edit-phone').value;
+            appState.profile.city = document.getElementById('edit-city').value;
+            appState.profile.username = document.getElementById('edit-username').value;
+            
+            updateUIWithProfile();
+            showToast(currentLang === 'en' ? "Profile Updated Successfully!" : "በተሳካ ሁኔታ ተቀይሯል!");
+            closeSection('edit-profile-section');
+        });
+
+        document.getElementById('transfer-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const account = document.getElementById('transfer-account').value;
+            const amount = parseFloat(document.getElementById('transfer-amount').value);
+            const recipientName = document.getElementById('recipient-name-display').innerText || account;
+            
+            if(isNaN(amount) || amount <= 0) return showToast(currentLang === 'en' ? "Enter a valid amount!" : "ትክክለኛ የገንዘብ መጠን ያስገቡ!", true);
+            if(amount > appState.balance) return showToast(currentLang === 'en' ? "Insufficient Balance!" : "በቂ ቀሪ ሂሳብ የሎትም!", true);
+
+            appState.pendingTransfer = { account, amount, recipientName };
+            
+            if(!appState.transferPin) {
+                openPinPad('setup_transfer', currentLang === 'en' ? 'Create Transfer PIN' : 'አዲስ ሚስጥር ቁጥር ፍጠር', currentLang === 'en' ? 'You need a PIN to send money.' : 'ገንዘብ ለመላክ ሚስጥር ቁጥር ያስፈልግዎታል።');
+            } else {
+                openPinPad('transfer_auth', currentLang === 'en' ? 'Enter Transfer PIN' : 'የማስተላለፊያ ሚስጥር ቁጥር ያስገቡ', `Sending ETB ${formatMoney(amount)} to ${recipientName.split(' ')[0]}`);
+            }
+        });
+
+        function processTransfer() {
+            const { account, amount, recipientName } = appState.pendingTransfer;
+            
+            appState.balance -= amount;
+            document.getElementById('main-balance').innerText = formatMoney(appState.balance).split('.')[0];
+            
+            const historyList = document.getElementById('recent-activity-list');
+            const newTx = `
+                <div class="flex items-center justify-between slide-down">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-[#2d1345] rounded-xl"><i data-lucide="arrow-up-right" class="w-5 h-5 text-yellow-500"></i></div>
+                        <div>
+                            <p class="font-semibold text-sm text-white">${recipientName}</p>
+                            <p class="text-xs text-slate-400">Transfer Out</p>
+                        </div>
+                    </div>
+                    <p class="font-bold text-sm text-red-400">- ${formatMoney(amount)}</p>
+                </div>
+            `;
+            historyList.insertAdjacentHTML('afterbegin', newTx);
+            lucide.createIcons(); 
+
+            document.getElementById('transfer-form').reset();
+            document.getElementById('recipient-name-box').classList.add('hidden');
+            appState.pendingTransfer = null;
+            showToast(currentLang === 'en' ? `Successfully sent ETB ${formatMoney(amount)}!` : `በተሳካ ሁኔታ ETB ${formatMoney(amount)} ተልኳል!`);
+            
+            switchPage('dashboard');
+        }
+
+        window.openPinPad = function(mode, title, desc) {
+            appState.pinMode = mode;
+            appState.pinBuffer = "";
+            document.getElementById('pin-title').innerText = title;
+            document.getElementById('pin-desc').innerText = desc;
+            updatePinDots();
+            
+            const modal = document.getElementById('pin-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        window.closePinModal = function() {
+            const modal = document.getElementById('pin-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.style.display = 'none', 300);
+            appState.pinBuffer = "";
+            appState.tempPinStore = "";
+        }
+
+        window.enterPin = function(num) {
+            if(appState.pinBuffer.length < 4) {
+                appState.pinBuffer += num;
+                updatePinDots();
+                if(appState.pinBuffer.length === 4) setTimeout(handlePinSubmit, 300);
+            }
+        };
+
+        window.deletePin = function() {
+            if(appState.pinBuffer.length > 0) {
+                appState.pinBuffer = appState.pinBuffer.slice(0, -1);
+                updatePinDots();
+            }
+        };
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                if(idx < appState.pinBuffer.length) dot.classList.add('filled');
+                else dot.classList.remove('filled');
+            });
+        }
+
+        function handlePinSubmit() {
+            const entered = appState.pinBuffer;
+            const mode = appState.pinMode;
+
+            if (mode === 'transfer_auth') {
+                if(entered === appState.transferPin) {
+                    closePinModal();
+                    processTransfer();
+                } else {
+                    showToast(currentLang === 'en' ? "Incorrect Transfer PIN!" : "የተሳሳተ ሚስጥር ቁጥር!", true);
+                    appState.pinBuffer = ""; updatePinDots();
+                }
+            } 
+            else if (mode === 'setup_transfer') {
+                appState.transferPin = entered;
+                showToast(currentLang === 'en' ? "Transfer PIN set successfully!" : "በተሳካ ሁኔታ ተስተካክሏል!");
+                closePinModal();
+                if(appState.pendingTransfer) {
+                    const fname = appState.pendingTransfer.recipientName.split(' ')[0];
+                    setTimeout(() => openPinPad('transfer_auth', currentLang === 'en' ? 'Enter Transfer PIN' : 'የማስተላለፊያ ሚስጥር ቁጥር ያስገቡ', `Sending ETB ${formatMoney(appState.pendingTransfer.amount)} to ${fname}`), 500);
+                }
+            }
+            else if (mode === 'change_login_auth') {
+                if(entered === appState.loginPin) {
+                    openPinPad('change_login_new', currentLang === 'en' ? 'New Login PIN' : 'አዲስ ሚስጥር ቁጥር', currentLang === 'en' ? 'Enter a new 4-digit PIN' : 'አዲስ 4 አሃዝ ያስገቡ');
+                } else {
+                    showToast(currentLang === 'en' ? "Incorrect Current PIN!" : "ያለዎት ሚስጥር ቁጥር ተሳስቷል!", true);
+                    appState.pinBuffer = ""; updatePinDots();
+                }
+            }
+            else if (mode === 'change_login_new') {
+                appState.loginPin = entered;
+                showToast(currentLang === 'en' ? "Login PIN Changed Successfully!" : "በተሳካ ሁኔታ ተቀይሯል!");
+                closePinModal();
+                closeSection('security-section');
+            }
+            else if (mode === 'change_transfer_auth') {
+                if(entered === appState.transferPin) {
+                    openPinPad('setup_transfer', currentLang === 'en' ? 'New Transfer PIN' : 'አዲስ ሚስጥር ቁጥር', currentLang === 'en' ? 'Enter a new 4-digit PIN' : 'አዲስ 4 አሃዝ ያስገቡ');
+                } else {
+                    showToast(currentLang === 'en' ? "Incorrect Current PIN!" : "ያለዎት ሚስጥር ቁጥር ተሳስቷል!", true);
+                    appState.pinBuffer = ""; updatePinDots();
+                }
+            }
+        }
+
+        window.initPinChange = function(type) {
+            if(type === 'login') {
+                openPinPad('change_login_auth', currentLang === 'en' ? 'Verify Current PIN' : 'የአሁኑን ሚስጥር ቁጥር ያስገቡ', currentLang === 'en' ? 'Enter your current Login PIN' : 'እባክዎ የመግቢያ ሚስጥር ቁጥርዎን ያስገቡ');
+            } else if (type === 'transfer') {
+                if(!appState.transferPin) {
+                    openPinPad('setup_transfer', currentLang === 'en' ? 'Create Transfer PIN' : 'ሚስጥር ቁጥር ፍጠር', currentLang === 'en' ? 'You haven\'t set a transfer PIN yet.' : 'ገና ሚስጥር ቁጥር አላስገቡም.');
+                } else {
+                    openPinPad('change_transfer_auth', currentLang === 'en' ? 'Verify Current PIN' : 'የአሁኑን ሚስጥር ቁጥር ያስገቡ', currentLang === 'en' ? 'Enter your current Transfer PIN' : 'የማስተላለፊያ ሚስጥር ቁጥርዎን ያስገቡ');
+                }
+            }
+        };
+
+        let bioOn = true;
+        window.toggleBio = function() {
+            bioOn = !bioOn;
+            const toggle = document.getElementById('bio-toggle');
+            const circle = document.getElementById('bio-circle');
+            
+            if(bioOn) {
+                toggle.classList.replace('bg-slate-600', 'bg-green-500');
+                circle.classList.replace('translate-x-0', 'translate-x-5');
+                showToast(currentLang === 'en' ? 'Biometric Enabled' : 'የጣት አሻራ መግቢያ በራ');
+            } else {
+                toggle.classList.replace('bg-green-500', 'bg-slate-600');
+                circle.classList.replace('translate-x-5', 'translate-x-0');
+                showToast(currentLang === 'en' ? 'Biometric Disabled' : 'የጣት አሻራ መግቢያ ጠፋ');
+            }
+        };
+    </script>
+</body>
+</html>
